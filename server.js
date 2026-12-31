@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { adminPassword } from './src/security.js';
-import { createApp } from './src/app.js';
+import { createApp } from './src/site-app.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 if (fs.existsSync(path.join(root, '.env'))) process.loadEnvFile(path.join(root, '.env'));

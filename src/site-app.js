@@ -9,7 +9,9 @@ import { listing, detail, booking, message, admin } from './views/pages.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-export function createApp({ dbFile, databaseUrl, password, uploadDir = path.join(root, 'public/uploads'), behindProxy = false }) {
+export function createApp({
+  dbFile, databaseUrl, password, uploadDir = path.join(root, 'public/uploads'), behindProxy = false,
+}) {
   const db = createDatabase({ file: dbFile, url: databaseUrl });
   const app = express();
   app.disable('x-powered-by');

@@ -36,7 +36,7 @@ Local development continues to use `data/warehouse.db`. Local database contents 
 
 ## Where things are
 
-- `server.js` starts the site, `src/app.js` has the routes, `src/api.js` the API, `src/db.js` the database and starting content.
+- `server.js` starts the site, `src/site-app.js` has the routes, `src/api.js` the API, `src/db.js` the database and starting content.
 - `src/views/` has the HTML, `public/css/style.css` the look, `public/js/` the browser code.
 - `public/assets/` has the artwork taken from the design PDF.
 - `data/` (database) and `public/uploads/` (images) are created on your machine. Back these up.
