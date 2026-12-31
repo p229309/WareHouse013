@@ -7,14 +7,24 @@ import { createApp } from './src/app.js';
 const root = path.dirname(fileURLToPath(import.meta.url));
 if (fs.existsSync(path.join(root, '.env'))) process.loadEnvFile(path.join(root, '.env'));
 
-const dataDir = path.join(root, 'data');
+const isVercel = Boolean(process.env.VERCEL);
+if (isVercel && !process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured for Vercel.');
+if (isVercel && !process.env.BLOB_STORE_ID) throw new Error('Vercel Blob must be connected to this project.');
+if (isVercel && !process.env.ADMIN_PASSWORD) throw new Error('ADMIN_PASSWORD must be configured for Vercel.');
+
+const dataDir = isVercel ? path.join('/tmp', 'warehouse-013') : path.join(root, 'data');
 const { app } = createApp({
   dbFile: path.join(dataDir, 'warehouse.db'),
-  password: adminPassword(dataDir),
-  behindProxy: process.env.BEHIND_PROXY === '1',
+  databaseUrl: process.env.DATABASE_URL,
+  password: isVercel ? process.env.ADMIN_PASSWORD : adminPassword(dataDir),
+  behindProxy: isVercel || process.env.BEHIND_PROXY === '1',
 });
-const port = process.env.PORT || 3000;
-app.listen(port, (err) => {
-  if (err) { console.error(`Could not start: ${err.message}`); process.exit(1); }
-  console.log(`Warehouse 013 is running at http://localhost:${port}  (admin: /admin)`);
-});
+export default app;
+
+if (!isVercel) {
+  const port = process.env.PORT || 3000;
+  app.listen(port, (err) => {
+    if (err) { console.error(`Could not start: ${err.message}`); process.exit(1); }
+    console.log(`Warehouse 013 is running at http://localhost:${port}  (admin: /admin)`);
+  });
+}

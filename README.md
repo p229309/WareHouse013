@@ -28,6 +28,12 @@ Node may print a warning that SQLite is experimental. It is harmless.
 
 The home page shows the first 5 projects and the first 6 services. The "+4" is the number of remaining services.
 
+## Deploying on Vercel
+
+The Vercel deployment uses Neon Postgres for site content and bookings, and Vercel Blob for uploaded images. Connect both stores to the `warehouse013` Vercel project and set `ADMIN_PASSWORD` in the Vercel environment variables before deploying. The database creates its tables and starter content on first use.
+
+Local development continues to use `data/warehouse.db`. Local database contents and uploaded images are not automatically copied to the hosted stores.
+
 ## Where things are
 
 - `server.js` starts the site, `src/app.js` has the routes, `src/api.js` the API, `src/db.js` the database and starting content.

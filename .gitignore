@@ -3,3 +3,7 @@ data/
 .env
 public/uploads/*
 !public/uploads/.gitkeep
+
+.vercel
+.env*
+!.env.example

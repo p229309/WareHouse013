@@ -45,6 +45,17 @@ test('admin needs a login and refuses other origins', async () => {
   const rows = await (await fetch(`${base}/api/admin/bookings`, { headers: { cookie } })).json();
   assert.equal(rows.length, 1);
   assert.equal((await send('PATCH', `/api/admin/bookings/${rows[0].id}`, { status: 'confirmed' })).status, 200);
+
+  const { app: anotherApp } = createApp({ dbFile: ':memory:', password: 'secret', uploadDir });
+  const anotherServer = await new Promise((ok) => {
+    const instance = anotherApp.listen(0, () => ok(instance));
+  });
+  try {
+    const response = await fetch(`http://localhost:${anotherServer.address().port}/api/admin/settings`, { headers: { cookie } });
+    assert.equal(response.status, 200);
+  } finally {
+    await new Promise((ok, fail) => anotherServer.close((err) => err ? fail(err) : ok()));
+  }
 });
 
 test('content edits reach the site and are escaped', async () => {

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 export function headers(req, res, next) {
   res.set({
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https://*.public.blob.vercel-storage.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
   });
@@ -48,25 +48,30 @@ export function adminPassword(dataDir) {
 }
 
 export function sessions(password, secure) {
-  const live = new Map();
   const TTL = 12 * 3600 * 1000;
   const digest = (s) => crypto.createHash('sha256').update(String(s)).digest();
-  const token = (req) => /(?:^|;\s*)w013=([\w-]+)/.exec(req.get('cookie') ?? '')?.[1];
+  const token = (req) => /(?:^|;\s*)w013=([\w.-]+)/.exec(req.get('cookie') ?? '')?.[1];
+  const sign = (value) => crypto.createHmac('sha256', password).update(value).digest('base64url');
+  const valid = (value) => {
+    const [expires, nonce, signature, extra] = value?.split('.') ?? [];
+    if (extra !== undefined || !/^\d+$/.test(expires ?? '') || !/^[\w-]+$/.test(nonce ?? '') || !/^[\w-]+$/.test(signature ?? '')) return false;
+    if (Number(expires) <= Date.now()) return false;
+    const expected = Buffer.from(sign(`${expires}.${nonce}`));
+    const actual = Buffer.from(signature);
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  };
   const cookie = { httpOnly: true, sameSite: 'strict', secure, path: '/' };
   return {
     login(req, res) {
       if (!crypto.timingSafeEqual(digest(req.body?.password ?? ''), digest(password))) return res.status(401).json({ error: 'Wrong password.' });
-      const id = crypto.randomBytes(32).toString('base64url');
-      live.set(id, Date.now() + TTL);
-      res.cookie('w013', id, { ...cookie, maxAge: TTL }).json({ ok: true });
+      const payload = `${Date.now() + TTL}.${crypto.randomBytes(32).toString('base64url')}`;
+      res.cookie('w013', `${payload}.${sign(payload)}`, { ...cookie, maxAge: TTL }).json({ ok: true });
     },
     logout(req, res) {
-      live.delete(token(req));
       res.clearCookie('w013', cookie).json({ ok: true });
     },
     require(req, res, next) {
-      const id = token(req);
-      if (!id || !(live.get(id) > Date.now())) { live.delete(id); return res.status(401).json({ error: 'Please log in.' }); }
+      if (!valid(token(req))) return res.status(401).json({ error: 'Please log in.' });
       next();
     },
   };
