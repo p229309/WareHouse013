@@ -23,6 +23,69 @@ test('pages render, unknown pages are 404', async () => {
   for (const url of ['/nope', '/work/nope', '/api/nope']) assert.equal((await fetch(base + url)).status, 404, url);
 });
 
+test('hero uses a looping video with the existing image as its poster', async () => {
+  const html = await (await fetch(base)).text();
+  assert.match(html, /<video[^>]*autoplay[^>]*muted[^>]*loop[^>]*playsinline[^>]*poster="\/assets\/hero\.webp"/);
+  assert.match(html, /<video[^>]*style="[^"]*--y:310(?:;|")/);
+  assert.ok(html.includes('<source src="/assets/hero.mp4" type="video/mp4">'));
+  const video = await fetch(`${base}/assets/hero.mp4`);
+  assert.equal(video.status, 200);
+  assert.match(video.headers.get('content-type'), /video\/mp4/);
+  await video.body.cancel();
+});
+
+test('testimonials are grouped for the looping carousel', async () => {
+  const html = await (await fetch(base)).text();
+  assert.ok(html.includes('<div class="track"><div class="quote-set">'));
+});
+
+test('social tiles have placeholder links and hover feedback', async () => {
+  const html = await (await fetch(base)).text();
+  const start = html.indexOf('<section class="s-socials"');
+  const end = html.indexOf('</section>', start);
+  const socials = html.slice(start, end);
+  assert.equal((socials.match(/<a class="abs social"[^>]*href="#socials"/g) ?? []).length, 8);
+
+  const css = fs.readFileSync(new URL('../public/css/style.css', import.meta.url), 'utf8');
+  assert.match(css, /a\.social:hover,a\.social:focus-visible\{[^}]*transform:translateY/);
+  assert.match(css, /a\.social:hover \.icon,a\.social:focus-visible \.icon\{[^}]*transform:scale/);
+});
+
+test('workflow cards keep the crane and hanging lines in mobile markup', async () => {
+  const html = await (await fetch(base)).text();
+  const workflow = html.slice(html.indexOf('<section class="s-how">'), html.indexOf('<section class="s-words">'));
+  assert.ok(workflow.includes('class="abs art crane"'));
+  assert.equal((workflow.match(/class="step-hanger"/g) ?? []).length, 6);
+});
+
+test('hanging panels sway gently while project cards stay still', () => {
+  const css = fs.readFileSync(new URL('../public/css/style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.home \.card[^{}]*\{[^}]*animation\s*:/);
+  assert.match(css, /\.s-how \.step\{[^}]*animation:workflow-sway 4\.2s/);
+  assert.match(css, /@keyframes workflow-sway\{from\{rotate:-0\.6deg\}to\{rotate:0\.6deg\}\}/);
+
+  const origins = new Map([
+    ['crane-1.svg', '676.5px 1610px'],
+    ['crane-2.svg', '507.69px 2855.96px'],
+    ['crane-3.svg', '925.808594px 3361px']
+  ]);
+  for (const [name, origin] of origins) {
+    const svg = fs.readFileSync(new URL(`../public/assets/${name}`, import.meta.url), 'utf8');
+    assert.match(svg, /class="sway-panel"/);
+    assert.match(svg, /animation:crane-sway/);
+    assert.match(svg, /@keyframes crane-sway\{from\{rotate:-0\.6deg\}to\{rotate:0\.6deg\}\}/);
+    assert.ok(svg.includes(`transform-origin:${origin}`));
+    assert.match(svg, /prefers-reduced-motion:reduce/);
+  }
+});
+
+test('Inter and Fragile Bombers are configured and served', async () => {
+  const css = await (await fetch(`${base}/css/style.css`)).text();
+  assert.match(css, /font-family:Inter;src:url\(\/fonts\/inter-latin-400-normal\.woff2\)/);
+  assert.match(css, /font-family:FragileBombers;src:url\(\/fonts\/fragile-bombers\.otf\)/);
+  assert.equal((await fetch(`${base}/fonts/fragile-bombers.otf`, { method: 'HEAD' })).status, 200);
+});
+
 test('booking is validated', async () => {
   assert.equal((await send('POST', '/api/bookings', good)).status, 201);
   const bad = async (change) => Object.keys((await (await send('POST', '/api/bookings', { ...good, ...change })).json()).errors);

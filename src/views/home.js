@@ -19,7 +19,7 @@ const PROJECT_AT = [[265, 2262], [643, 2260], [1021, 2141], [639, 2730], [1018, 
 const SERVICE_AT = [[328, 6915], [691, 6862], [1052, 6975], [139, 7390], [522, 7394], [905, 7446]];
 
 const STEPS = [
-  [424, 4469, '01', 'DISCOVERY', 'DIRECTION', 'Every project starts with a spark. We listen, question and shape the raw thought into one clear direction.', 'caps'],
+  [424, 4469, '01', 'DISCOVERY', 'DIRECTION', 'Every project starts with a spark. We listen, question and shape the raw thought into one clear direction.'],
   [736, 4560, '02', 'CONCEPT', 'CRAFT', 'Goals, audience, scope, budget, timeline. We define what the project must do before anyone designs a thing.'],
   [1061, 4678, '03', 'SCOPE', 'STRATEGY', 'Where the idea gets its point of view. Structure, type, color and motion, all driven by why it exists.'],
   [881, 4915, '04', 'ENGINEERING', 'PRODUCTION', 'Clean, fast, accessible code and finished assets. Every container assembled to spec and built to last.'],
@@ -36,10 +36,11 @@ const SOCIAL_Y = [10104, 10104, 10104, 10105, 10106, 10107, 10108, 10109];
 
 function socials(s) {
   return SOCIAL_TILES.map(([key, name, x, y, w, h], i) => {
-    const url = s[key] ? (key === 'email' ? `mailto:${s[key]}` : s[key]) : '';
+    const url = s[key] ? (key === 'email' ? `mailto:${s[key]}` : s[key]) : '#socials';
     const inner = `<i class="icon" style="${at(x, y, w, h)};--icon:url(/assets/s-${key}.svg)"></i><span>${name}</span>`;
     const style = `style="${at(132 + i * 150, SOCIAL_Y[i], 127, 119)}"`;
-    return url ? `<a class="abs social" ${style} href="${esc(url)}"${key === 'email' ? '' : ' target="_blank" rel="noopener"'}>${inner}</a>` : `<div class="abs social" ${style}>${inner}</div>`;
+    const target = s[key] && key !== 'email' ? ' target="_blank" rel="noopener"' : '';
+    return `<a class="abs social" ${style} href="${esc(url)}"${target}>${inner}</a>`;
   }).join('');
 }
 
@@ -47,7 +48,10 @@ export function home({ projects, services, testimonials, settings }) {
   const more = Math.max(0, services.length - SERVICE_AT.length);
   const body = `<main>
 <section class="s-hero">
-  <img class="abs hero" src="/assets/hero.webp" alt="Exploded view of a warehouse full of shipping containers" fetchpriority="high" style="${at(103, 255, 1268, 569)}">
+  <video class="abs hero" autoplay muted loop playsinline preload="metadata" poster="/assets/hero.webp" aria-hidden="true" style="${at(103, 310, 1268, 569)}">
+    <source src="/assets/hero.mp4" type="video/mp4">
+    <img src="/assets/hero.webp" alt="Exploded view of a warehouse full of shipping containers">
+  </video>
   <h1 class="abs title" style="${at(116, 134, 1200, 162)}"><img src="/assets/title.svg" alt="Warehouse 013"></h1>
 </section>
 
@@ -77,16 +81,16 @@ export function home({ projects, services, testimonials, settings }) {
 <section class="s-how">
   ${heading({ no: '03', nx: 114, ny: 3671, nw: 182, x: 108, y: 3854, w: 1001, corners: 'tl tr br', cap: 'H', cw: 95, cx: 39, cy: 62, tx: 146, ty: 63, lines: ['OW WE', 'DO IT'], lx: 315 })}
   <div class="abs bar box olive tl tr bl br" style="${at(539, 4161, 823, 100)}">${label(LABEL1, 315)}<h3>WORK FLOW</h3></div>
-  ${art('crane-4.svg', 125, 4268, 1112, 1062, 'wide-only')}${stray(710, 4428)}${stray(710, 4603)}
-  <ol class="steps">${STEPS.map(([x, y, n, a, b, t, cls = '']) => `<li class="abs step tl tr bl ${cls}" style="${at(x, y, 239, 196)}"><h3 class="yellow">${n} <span>${a}</span> ’N<br>${b}</h3><p>${t}</p></li>`).join('')}</ol>
+  ${art('crane-4.svg', 125, 4268, 1112, 1062, 'crane')}
+  <ol class="steps">${STEPS.map(([x, y, n, a, b, t]) => `<li class="abs step tl tr bl" style="${at(x, y, 239, 196)}"><span class="step-hanger" aria-hidden="true"></span><h3 class="yellow">${n} <span>${a}</span> ’N<br>${b}</h3><p>${t}</p></li>`).join('')}</ol>
 </section>
 
 <section class="s-words">
   <div class="abs bar right white box olive" style="${at(98, 5328, 950, 153)}"><h3>TESTIMONIALS</h3></div>
   ${heading({ no: '04', nx: 1112, ny: 5339, nw: 194, x: 354, y: 5510, w: 1001, corners: 'tl tr br', cap: 'W', cw: 154, cx: 39, cy: 62, tx: 207, ty: 63, lines: ['ORD OF', 'OTHERS'], lx: 315 })}
-  <div class="abs quotes" tabindex="0" role="region" aria-label="Testimonials" style="${at(0, 5855, 1440, 240)}"><div class="track">
+  <div class="abs quotes" tabindex="0" role="region" aria-label="Testimonials" style="${at(0, 5855, 1440, 240)}"><div class="track"><div class="quote-set">
     ${testimonials.map((t) => `<figure class="quote box line-y tl bl"><i class="count">${esc(t.project_name)}</i>${label(LABEL4, 279)}<figcaption>${esc(t.client_name)}</figcaption><blockquote>${rich(t.quote)}</blockquote></figure>`).join('')}
-  </div></div>
+  </div></div></div>
   ${art('rack.svg', 167, 6099, 1145, 120, 'wide-only')}
 </section>
 
@@ -117,7 +121,7 @@ export function home({ projects, services, testimonials, settings }) {
   <a class="abs cta end box yellow" href="/booking?type=consultation" style="${at(1064, 9707, 234, 195)};--fs:34.6;--lh:43;--tx:10;--ty:7"><b><span>GET</span> FREE<br>CONSULTATION</b>${barcode(127, 150)}</a>
 </section>
 
-<section class="s-socials">
+<section class="s-socials" id="socials">
   <div class="abs socials-bar box yellow" style="${at(104, 9969, 1261, 110)}"><h2>SOCIALS</h2></div>
   ${socials(settings)}
 </section>

@@ -38,7 +38,8 @@ export const layout = ({ title, description = 'Warehouse 013: a compact team of 
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="#202122">
 <link rel="icon" href="/assets/cap-w.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/fragile-bombers.otf" as="font" type="font/otf" crossorigin>
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/${script}.js" defer></script>
 </head>

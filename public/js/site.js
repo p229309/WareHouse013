@@ -7,15 +7,115 @@ const seen = new IntersectionObserver((entries) => {
 });
 document.querySelectorAll('.reveal').forEach((el) => seen.observe(el));
 
-// Testimonials start one card in, like the design, and can be dragged with a mouse.
+// Testimonials autoplay continuously, pause for interaction, and loop in either direction.
 const quotes = document.querySelector('.quotes');
 if (quotes) {
-  const cards = quotes.querySelectorAll('.quote');
-  if (cards.length > 2 && innerWidth > 820) quotes.scrollLeft = cards[1].offsetLeft - cards[0].offsetLeft;
-  let from = null;
-  quotes.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') from = { x: e.clientX, left: quotes.scrollLeft }; });
-  addEventListener('pointermove', (e) => { if (from) { e.preventDefault(); quotes.scrollLeft = from.left + from.x - e.clientX; } });
-  addEventListener('pointerup', () => { from = null; });
+  const track = quotes.querySelector('.track');
+  const middle = track.querySelector('.quote-set');
+  const cards = [...middle.querySelectorAll('.quote')];
+  if (cards.length > 1 && middle.getBoundingClientRect().width > quotes.clientWidth) {
+    const before = middle.cloneNode(true), after = middle.cloneNode(true);
+    before.setAttribute('aria-hidden', 'true');
+    after.setAttribute('aria-hidden', 'true');
+    track.prepend(before);
+    track.append(after);
+
+    let start = 0, stride = 0, centered = false;
+    const center = () => {
+      const progress = centered && stride
+        ? ((quotes.scrollLeft - start) % stride + stride) % stride / stride
+        : 0;
+      const viewport = quotes.getBoundingClientRect();
+      const first = before.getBoundingClientRect();
+      const current = middle.getBoundingClientRect();
+      start = current.left - viewport.left + quotes.scrollLeft;
+      stride = current.left - first.left;
+      if (centered) quotes.scrollLeft = start + progress * stride;
+      else {
+        const offset = cards.length > 2 && quotes.clientWidth > 820
+          ? cards[1].getBoundingClientRect().left - cards[0].getBoundingClientRect().left
+          : 0;
+        quotes.scrollLeft = start + offset;
+        centered = true;
+      }
+    };
+    center();
+    quotes.addEventListener('scroll', () => {
+      if (quotes.scrollLeft < start) {
+        const loopStride = Math.max(1, stride - 4);
+        quotes.scrollLeft = start + stride - 2 - ((start - quotes.scrollLeft) % loopStride);
+      } else if (quotes.scrollLeft >= start + stride - 1) {
+        const overshoot = Math.max(0, quotes.scrollLeft - start - stride);
+        const loopStride = Math.max(1, stride - 4);
+        quotes.scrollLeft = start + 2 + (overshoot % loopStride);
+      }
+    }, { passive: true });
+    let resizeFrame = 0;
+    const scheduleCenter = () => {
+      if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; center(); });
+    };
+    new ResizeObserver(scheduleCenter).observe(quotes);
+    addEventListener('resize', scheduleCenter);
+
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let hovered = false, focused = false, dragging = false, interacting = false;
+    let frame = 0, lastTime = 0, interactionTimer;
+    let from = null;
+    const paused = () => hovered || focused || dragging || interacting || document.hidden || reducedMotion.matches;
+    const animate = (time) => {
+      frame = 0;
+      if (paused()) { lastTime = 0; return; }
+      if (lastTime) quotes.scrollLeft += Math.min(time - lastTime, 50) * 0.026;
+      lastTime = time;
+      frame = requestAnimationFrame(animate);
+    };
+    const updateAutoplay = () => {
+      if (paused()) {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        lastTime = 0;
+      } else if (!frame) frame = requestAnimationFrame(animate);
+    };
+    const pauseAfterInteraction = () => {
+      interacting = true;
+      clearTimeout(interactionTimer);
+      interactionTimer = setTimeout(() => {
+        interacting = false;
+        updateAutoplay();
+      }, 1200);
+      updateAutoplay();
+    };
+    quotes.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') { hovered = true; updateAutoplay(); }
+    });
+    quotes.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') { hovered = false; updateAutoplay(); }
+    });
+    quotes.addEventListener('focusin', () => { focused = true; updateAutoplay(); });
+    quotes.addEventListener('focusout', (e) => {
+      if (!quotes.contains(e.relatedTarget)) { focused = false; updateAutoplay(); }
+    });
+    quotes.addEventListener('wheel', pauseAfterInteraction, { passive: true });
+    quotes.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      updateAutoplay();
+      if (e.pointerType === 'mouse') from = { x: e.clientX, left: quotes.scrollLeft };
+    });
+    addEventListener('pointermove', (e) => {
+      if (from) { e.preventDefault(); quotes.scrollLeft = from.left + from.x - e.clientX; }
+    });
+    const finishPointer = () => {
+      from = null;
+      dragging = false;
+      pauseAfterInteraction();
+    };
+    addEventListener('pointerup', finishPointer);
+    addEventListener('pointercancel', finishPointer);
+    document.addEventListener('visibilitychange', updateAutoplay);
+    if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', updateAutoplay);
+    else reducedMotion.addListener(updateAutoplay);
+    updateAutoplay();
+  }
 }
 
 document.querySelector('[data-copy]')?.addEventListener('click', async (e) => {
