@@ -2,7 +2,6 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { neon } from '@neondatabase/serverless';
-import { getIntegrationToken } from '@vercel/integrations';
 
 const LOREM = 'Design is the bridge between imagination and reality where vision takes shape, and development refines it into something timeless.';
 const QUOTE = 'Compact Team of *Engineers, designers, editors, developers, creative directors*. building it the old way, with thought, emotion and craft As *Others hand it to AI*, ask it to check, and ship. *We hand it to people*, As people add the *BRANDS* personality to it\n*YOUR PERSONALITY* .';
@@ -101,7 +100,7 @@ const POSTGRES_SEED = `
   SELECT 1`;
 
 function openNeonDb(url) {
-  const sql = neon(url, { password: () => getIntegrationToken('neon') });
+  const sql = neon(url);
   const ready = (async () => {
     for (const statement of POSTGRES_SCHEMA) await sql.query(statement);
     await sql.query(POSTGRES_SEED, [LOREM, QUOTE]);
