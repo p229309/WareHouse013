@@ -21,7 +21,8 @@ const { app } = createApp({
 });
 export default app;
 
-if (!isVercel) {
+const isEntryPoint = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (!isVercel && isEntryPoint) {
   const port = process.env.PORT || 3000;
   app.listen(port, (err) => {
     if (err) { console.error(`Could not start: ${err.message}`); process.exit(1); }
